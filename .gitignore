@@ -1,0 +1,20 @@
+# Secrets
+.env
+
+# Runtime state (local only)
+state.json
+pipeline.log
+scheduler.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Backups
+*.bak
+
+# Claude Code
+.claude/
+CLAUDE.md

@@ -1,0 +1,4 @@
+firecrawl-py
+openai
+notion-client
+python-dotenv
