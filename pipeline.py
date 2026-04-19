@@ -104,6 +104,9 @@ STEP 2 — SCORE. If it passes the filter, return ONLY this JSON (no markdown, n
   "monetisation_score": <1-5>,
   "automation_fit_score": <1-5>,
   "workflow_categories": ["<one or two from: Productivity, Communication, Finance, HR, Sales, Operations, Dev Tools, Other>"],
+  "psychological_triggers": ["<one or more from: Time Frustration, Cognitive Load, Repetition Fatigue, Anxiety / Risk, Lack of Control, Inefficiency Anger, Avoidance Behaviour, Desire for Simplicity, Desire for Automation, Desire for Reliability>"],
+  "emotional_intensity_score": <1-5>,
+  "desire_signal_score": <1-5>,
   "notes": "<optional: anything notable about the post, or empty string>"
 }}
 
@@ -112,6 +115,10 @@ Scoring rubric:
 - severity_score: 1=minor annoyance, 5=blocks significant time or revenue
 - monetisation_score: 1=no clear willingness to pay, 5=clear B2B or prosumer market with budget
 - automation_fit_score: 1=requires human judgment/creativity, 5=purely rule-based and scriptable
+- emotional_intensity_score: 1=neutral mention, 2=mild annoyance, 3=clear frustration, 4=strong/repeated frustration, 5=highly emotional/urgent
+- desire_signal_score: 1=no explicit desire, 2=implied dissatisfaction, 3=indirect desire, 4=clear desire ("I wish there was..."), 5=explicit demand ("someone needs to build this")
+
+Only assign psychological_triggers when clearly expressed in user language. Do not infer.
 
 Return ONLY valid JSON. No explanations outside the JSON."""
 
@@ -251,13 +258,24 @@ def push_to_notion(nc: NotionClient, scored: dict, url: str) -> bool:
         "Workflow Category": {"multi_select": categories},
         "Duplicate Check Status": {"select": {"name": "Unique"}},
         "Notes": {"rich_text": [{"text": {"content": scored.get("notes", "")[:2000]}}]},
+        "Psychological Triggers": {"multi_select": [
+            {"name": t} for t in scored.get("psychological_triggers", [])
+            if t in {
+                "Time Frustration", "Cognitive Load", "Repetition Fatigue",
+                "Anxiety / Risk", "Lack of Control", "Inefficiency Anger",
+                "Avoidance Behaviour", "Desire for Simplicity",
+                "Desire for Automation", "Desire for Reliability",
+            }
+        ]},
+        "Emotional Intensity Score": {"number": scored.get("emotional_intensity_score")},
+        "Desire Signal Score": {"number": scored.get("desire_signal_score")},
     }
 
     try:
         nc.pages.create(parent={"database_id": NOTION_DB_ID}, properties=properties)
         return True
     except APIResponseError as e:
-        log.error(f"  Notion API error ({e.status}): {e.message} — {url[:60]}")
+        log.error(f"  Notion API error ({e.status}): {e.code} — {url[:60]}")
         return False
     except Exception as e:
         log.error(f"  Notion push error for {url[:60]}: {e}")
